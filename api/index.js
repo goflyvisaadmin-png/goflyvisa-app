@@ -72,7 +72,7 @@ function limited(ip, max = 5, windowMs = 60 * 60 * 1e3) {
   hits.set(ip, list);
   return list.length > max;
 }
-async function requireSuperAdmin(req, res) {
+async function requireRole(req, res, superOnly) {
   if (!db) {
     res.status(503).json({ error: "Database is not connected (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY missing)." });
     return null;
@@ -88,12 +88,14 @@ async function requireSuperAdmin(req, res) {
     return null;
   }
   const { data: me } = await db.from("staff_users").select("role, active").eq("user_id", data.user.id).maybeSingle();
-  if (!me?.active || me.role !== "super_admin") {
-    res.status(403).json({ error: "Only the super admin can do this." });
+  if (!me?.active || superOnly && me.role !== "super_admin") {
+    res.status(403).json({ error: superOnly ? "Only the super admin can do this." : "Staff only." });
     return null;
   }
   return data.user.id;
 }
+var requireSuperAdmin = (req, res) => requireRole(req, res, true);
+var requireStaff = (req, res) => requireRole(req, res, false);
 function registerOfficeRoutes(app2) {
   app2.post("/api/assessment", async (req, res) => {
     const form = req.body?.form ?? {};
@@ -101,39 +103,39 @@ function registerOfficeRoutes(app2) {
     const phone = clip(form.phone, 40);
     if (!full_name || !phone) return res.status(400).json({ error: "Name and phone number are required." });
     if (clip(form.website)) return res.status(400).json({ error: "Rejected." });
+    if (!db) return res.status(503).json({ error: "We could not save your details right now. Please try again shortly." });
     const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
-    if (limited(ip)) return res.status(429).json({ error: "Too many reports from this connection. Please try again in an hour." });
+    if (limited(ip)) return res.status(429).json({ error: "Too many submissions from this connection. Please try again in an hour." });
     const cleanForm = {};
     for (const [k, v] of Object.entries(form)) if (k !== "website") cleanForm[k] = clip(v, 1e3);
-    let report = null;
-    let reportError = "";
+    const { data, error } = await db.from("student_queries").insert({
+      full_name,
+      phone,
+      email: clip(form.email, 160) || null,
+      city: clip(form.city, 80) || null,
+      target_country: clip(form.target_country, 60) || null,
+      degree_level: clip(form.degree_level, 60) || null,
+      form: cleanForm
+    }).select("id").single();
+    if (error) {
+      console.error("Saving student query failed:", error.message);
+      return res.status(500).json({ error: "We could not save your details right now. Please try again shortly." });
+    }
+    res.json({ ok: true, id: data.id });
+  });
+  app2.post("/api/admin/report/:id", async (req, res) => {
+    if (!await requireStaff(req, res)) return;
+    const { data: q, error } = await db.from("student_queries").select("id, form").eq("id", req.params.id).maybeSingle();
+    if (error || !q) return res.status(404).json({ error: "Query not found." });
     try {
-      report = await generateReport(cleanForm);
+      const report = await generateReport(q.form ?? {});
+      const { error: e2 } = await db.from("student_queries").update({ report }).eq("id", q.id);
+      if (e2) return res.status(500).json({ error: e2.message });
+      res.json({ report });
     } catch (e) {
-      console.error("Assessment report failed:", e?.message);
-      reportError = "Our report engine is busy right now.";
+      console.error("Report generation failed:", e?.message);
+      res.status(503).json({ error: claude ? "Claude could not write the report right now. Try again in a minute." : "ANTHROPIC_API_KEY is not set in Vercel." });
     }
-    let id = null;
-    if (db) {
-      const { data, error } = await db.from("student_queries").insert({
-        full_name,
-        phone,
-        email: clip(form.email, 160) || null,
-        city: clip(form.city, 80) || null,
-        target_country: clip(form.target_country, 60) || null,
-        degree_level: clip(form.degree_level, 60) || null,
-        form: cleanForm,
-        report
-      }).select("id").single();
-      if (error) console.error("Saving student query failed:", error.message);
-      id = data?.id ?? null;
-    }
-    if (!report)
-      return res.status(503).json({
-        error: id ? `${reportError} Your details are saved and a counsellor will call you.` : `${reportError} Please try again in a few minutes.`,
-        id
-      });
-    res.json({ id, report });
   });
   app2.get("/api/admin/staff", async (req, res) => {
     if (!await requireSuperAdmin(req, res)) return;

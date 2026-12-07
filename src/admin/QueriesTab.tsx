@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Search, Download, X, Phone, Mail, ArrowRightCircle, MessageCircle } from 'lucide-react';
-import { supabase, StudentQuery, StaffUser, QUERY_STATUS, fmtDate, downloadCSV } from '../lib/supabase';
+import { createPortal } from 'react-dom';
+import { Search, Download, X, Phone, Mail, ArrowRightCircle, MessageCircle, Sparkles, RefreshCw, Loader2, FileDown } from 'lucide-react';
+import { supabase, StudentQuery, StaffUser, QUERY_STATUS, fmtDate, downloadCSV, adminApi } from '../lib/supabase';
 import { ReportView } from '../components/assessment/ReportView';
 import { Badge, Th, Td, TableWrap, ErrorNote, input, btnGhost, btnPrimary } from './ui';
 
@@ -136,6 +137,8 @@ function QueryDetail({ row, staff, isSuper, onClose, onSaved, onConverted }: { r
   const [notes, setNotes] = useState(row.notes ?? '');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [report, setReport] = useState<any>(row.report);
+  const [generating, setGenerating] = useState(false);
   const wa = (row.phone ?? '').replace(/[^\d]/g, '').replace(/^0/, '92');
 
   async function save() {
@@ -164,6 +167,33 @@ function QueryDetail({ row, staff, isSuper, onClose, onSaved, onConverted }: { r
     if (error) return setMsg(error.message);
     onConverted();
     onSaved();
+  }
+
+  async function generate() {
+    if (report && !window.confirm('Write a fresh report with Claude? This replaces the current one and uses AI credit.')) return;
+    setGenerating(true);
+    setMsg('');
+    try {
+      const r = await adminApi<{ report: any }>(`/api/admin/report/${row.id}`, 'POST');
+      setReport(r.report);
+    } catch (e: any) {
+      setMsg(e.message);
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  function downloadPdf() {
+    const prevTitle = document.title;
+    document.title = `GoFlyVisa report - ${row.full_name}`;
+    document.body.classList.add('print-report');
+    const done = () => {
+      document.body.classList.remove('print-report');
+      document.title = prevTitle;
+      window.removeEventListener('afterprint', done);
+    };
+    window.addEventListener('afterprint', done);
+    window.print();
   }
 
   async function remove() {
@@ -254,11 +284,46 @@ function QueryDetail({ row, staff, isSuper, onClose, onSaved, onConverted }: { r
           </dl>
         </section>
 
-        {row.report ? (
-          <ReportView report={row.report} name={row.full_name} country={row.target_country ?? undefined} />
-        ) : (
-          <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-sm text-amber-200">The report could not be generated for this query. Call the student and assess manually.</div>
-        )}
+        <section className="p-4 rounded-2xl bg-slate-900 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-bold text-white">Student report</div>
+            <div className="text-xs text-slate-400">
+              {report ? 'Review it, then download the PDF and send it to the student on WhatsApp or email.' : 'Not written yet. Claude writes it from the form answers in about 30 seconds.'}
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <button disabled={generating} onClick={generate} className={`${report ? btnGhost : btnPrimary} disabled:opacity-50`}>
+              {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : report ? <RefreshCw className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
+              {generating ? 'Writing report…' : report ? 'Regenerate' : 'Generate report with Claude'}
+            </button>
+            {report && (
+              <button onClick={downloadPdf} className={btnPrimary}>
+                <FileDown className="w-4 h-4" /> Download PDF
+              </button>
+            )}
+          </div>
+        </section>
+
+        {report && <ReportView report={report} name={row.full_name} country={row.target_country ?? undefined} />}
+        {report &&
+          createPortal(
+            <div id="report-print" className="hidden">
+              <div className="flex items-center justify-between border-b-2 border-emerald-600 pb-3 mb-4">
+                <div>
+                  <div className="text-2xl font-extrabold text-slate-900">
+                    GoFly<span className="text-emerald-600">Visa</span>
+                  </div>
+                  <div className="text-xs text-slate-600">Study abroad &amp; student visa counselling · Islamabad</div>
+                </div>
+                <div className="text-right text-xs text-slate-600">
+                  <div>www.goflyvisa.com</div>
+                  <div>Prepared for: {row.full_name}</div>
+                </div>
+              </div>
+              <ReportView report={report} name={row.full_name} country={row.target_country ?? undefined} />
+            </div>,
+            document.body,
+          )}
 
         {isSuper && (
           <button onClick={remove} className="text-sm text-red-400 hover:text-red-300">

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { ClipboardCheck, ArrowLeft, ArrowRight, Loader2, Printer, Phone, RotateCcw } from 'lucide-react';
-import { ReportView, Report } from './ReportView';
+import { ClipboardCheck, ArrowLeft, ArrowRight, Loader2, CheckCircle2, Phone, RotateCcw } from 'lucide-react';
 
 type Opt = string[];
 interface Q {
@@ -71,8 +70,7 @@ export function AssessmentForm() {
   const [v, setV] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const [report, setReport] = useState<Report | null>(null);
-  const [savedOnly, setSavedOnly] = useState(false);
+  const [done, setDone] = useState(false);
 
   const cur = STEPS[step];
   const set = (k: string, x: string) => setV((p) => ({ ...p, [k]: x }));
@@ -88,11 +86,8 @@ export function AssessmentForm() {
         body: JSON.stringify({ form: v }),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        if (json.id) setSavedOnly(true);
-        throw new Error(json.error || 'Something went wrong. Please try again.');
-      }
-      setReport(json.report);
+      if (!res.ok) throw new Error(json.error || 'Something went wrong. Please try again.');
+      setDone(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (e: any) {
       setErr(e.message);
@@ -109,31 +104,32 @@ export function AssessmentForm() {
     else submit();
   }
 
-  if (report)
+  if (done)
     return (
-      <div className="max-w-5xl mx-auto px-4 py-10">
-        <div className="flex flex-wrap items-center justify-end gap-2 mb-4 print:hidden">
-          <button onClick={() => window.print()} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 text-sm text-white hover:bg-slate-700">
-            <Printer className="w-4 h-4" /> Print / save PDF
-          </button>
-          <button
-            onClick={() => {
-              setReport(null);
-              setStep(0);
-              setV({});
-            }}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 text-sm text-white hover:bg-slate-700"
-          >
-            <RotateCcw className="w-4 h-4" /> New assessment
-          </button>
-        </div>
-        <ReportView report={report} name={v.full_name} country={v.target_country !== 'Not sure' ? v.target_country : undefined} />
-        <div className="mt-6 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5 flex flex-wrap items-center justify-between gap-3 print:hidden">
-          <div>
-            <div className="font-bold text-white">Want a counsellor to walk you through this?</div>
-            <div className="text-sm text-slate-300">Your details are with our Islamabad office. We'll call you on {v.phone} within one working day.</div>
+      <div className="max-w-2xl mx-auto px-4 py-16">
+        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-8 text-center">
+          <CheckCircle2 className="w-14 h-14 text-emerald-400 mx-auto" />
+          <h1 className="mt-4 text-2xl sm:text-3xl font-extrabold text-white">Thank you, {v.full_name?.split(' ')[0] || 'there'}!</h1>
+          <p className="mt-3 text-slate-300">
+            Your details are with the GoFlyVisa counselling team. A counsellor will review your profile and send you a personal report —
+            requirements, documents, timeline and the money you'll need — within <b className="text-white">1 working day</b>.
+          </p>
+          <div className="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-900/70 border border-slate-700 text-sm text-slate-200">
+            <Phone className="w-4 h-4 text-emerald-400" /> We'll contact you on {v.phone}
+            {v.email ? ` / ${v.email}` : ''}
           </div>
-          <Phone className="w-8 h-8 text-emerald-400" />
+          <div className="mt-6">
+            <button
+              onClick={() => {
+                setDone(false);
+                setStep(0);
+                setV({});
+              }}
+              className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-white"
+            >
+              <RotateCcw className="w-4 h-4" /> Submit another enquiry
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -145,7 +141,7 @@ export function AssessmentForm() {
           <ClipboardCheck className="w-3.5 h-3.5" /> Free study-abroad assessment
         </div>
         <h1 className="mt-3 text-3xl sm:text-4xl font-extrabold text-white">What will it take for you to study abroad?</h1>
-        <p className="mt-2 text-slate-400 text-sm">Answer 4 short steps. Get a personal report: requirements, documents, timeline and the money you'll need.</p>
+        <p className="mt-2 text-slate-400 text-sm">Answer 4 short steps. A GoFlyVisa counsellor will send you a personal report: requirements, documents, timeline and the money you'll need.</p>
       </div>
 
       <div className="flex gap-2 mb-6">
@@ -189,7 +185,7 @@ export function AssessmentForm() {
           ))}
         </div>
 
-        {err && <div className="text-sm text-amber-300">{err}{savedOnly && ' ✓ Your details were saved.'}</div>}
+        {err && <div className="text-sm text-amber-300">{err}</div>}
 
         <div className="flex items-center justify-between pt-2">
           <button
@@ -203,7 +199,7 @@ export function AssessmentForm() {
           <button disabled={busy} className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-emerald-500 text-slate-950 font-bold text-sm hover:bg-emerald-400 disabled:opacity-60">
             {busy ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" /> Preparing your report (≈30s)…
+                <Loader2 className="w-4 h-4 animate-spin" /> Sending…
               </>
             ) : step < STEPS.length - 1 ? (
               <>
@@ -211,7 +207,7 @@ export function AssessmentForm() {
               </>
             ) : (
               <>
-                Generate my report <ClipboardCheck className="w-4 h-4" />
+                Submit for my free report <ClipboardCheck className="w-4 h-4" />
               </>
             )}
           </button>

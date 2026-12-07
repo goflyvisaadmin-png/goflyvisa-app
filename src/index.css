@@ -25,3 +25,11 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #334155;
 }
+
+
+/* Admin: print only the student report (Download PDF) */
+@media print {
+  body.print-report > #root { display: none !important; }
+  body.print-report > #report-print { display: block !important; background: #fff; color: #000; padding: 0 8mm; }
+  @page { size: A4; margin: 12mm; }
+}
