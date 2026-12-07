@@ -78,3 +78,12 @@ _Last updated: 2026-12-07 ~06:15 PKT (Claude Code)_
 1. Commit and push 9-country support to GitHub.
 2. Deploy production release on Vercel.
 3. Verify live interaction on `https://goflyvisa-app.vercel.app`.
+
+
+## 2026-12-07 (later): staff-generated reports
+- Public /assessment now only SAVES the enquiry (no Claude call, zero tokens per student); student sees thank-you screen.
+- New POST /api/admin/report/:id (any active staff) generates/regenerates the Claude report; admin query drawer has Generate / Regenerate / Download PDF (branded A4 via window.print, CSS in index.css `body.print-report`).
+- FIX: new Supabase project had no table grants for API roles -> "permission denied". Granted select/insert/update/delete to service_role + authenticated, revoked all from anon (also appended to supabase/admin.sql).
+- Verified live: submission 200 + row saved with report null; report endpoint returns 401 without login.
+- Test row "ZZ TEST - delete me" left in Student queries for owner to try Generate, then delete.
+- Pending: ANTHROPIC_API_KEY + GEMINI_API_KEY in Vercel (Secret, Production), then redeploy.

@@ -167,3 +167,10 @@ create trigger app_touch before update on public.applications for each row execu
 --   select id, 'Owner', 'admin', 'super_admin' from auth.users
 --   where email = 'YOUR-OWNER-EMAIL' on conflict (user_id) do update set role = 'super_admin', active = true;
 -- ---------------------------------------------------------------------------
+
+-- Table grants (new Supabase projects do not grant API roles on tables created via SQL).
+-- RLS above still limits what each signed-in user can see/do; anon gets nothing.
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on public.staff_users, public.student_queries, public.applications, public.fin_entries to service_role, authenticated;
+revoke all on public.staff_users, public.student_queries, public.applications, public.fin_entries from anon;
+revoke truncate, trigger, references on public.staff_users, public.student_queries, public.applications, public.fin_entries from authenticated;
