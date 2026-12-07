@@ -6,7 +6,7 @@ _Last updated: 2026-12-07 ~06:15 PKT (Claude Code)_
 
 ## 0. Session 2026-12-07 (Claude Code) — Admin portal, assessment report, domain
 
-**Editor lock:** Claude Code (released at end of session). Changes are LOCAL ONLY — not committed, not pushed.
+**Editor lock:** Claude Code (released at end of session). Committed + pushed as `c9bcf44` on main.
 
 ### Built (in `Code/GoFlyvisa-Code/`)
 - `supabase/admin.sql` — NEW. Tables `staff_users` (super_admin / staff), `student_queries`, `applications`, `fin_entries` + RLS + `is_staff()` / `is_super_admin()`. Bootstrap SQL for first super admin at bottom.
@@ -19,11 +19,15 @@ _Last updated: 2026-12-07 ~06:15 PKT (Claude Code)_
 ### Domain (done)
 - Hostinger DNS for goflyvisa.com changed (Hostinger account is in browser profile **pro**, not core): A `@` 2.57.91.91 → **76.76.21.21**, CNAME `www` goflyvisa.com → **cname.vercel-dns.com** (TTL 300).
 
-### Pending (owner actions)
-1. **Vercel → goflyvisa-app → Settings → Domains:** add `goflyvisa.com` and `www.goflyvisa.com` (until then the domain shows a Vercel 404).
-2. Create Supabase project, run `supabase/schema.sql` then `supabase/admin.sql`, create owner user, run bootstrap insert.
-3. Vercel env vars: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY` (+ optional `CLAUDE_MODEL`).
-4. Commit + push (not done — awaiting owner go), then test `/assessment` and `/admin` live.
+### Vercel (done)
+- NEW project `goflyvisa-app` in Vercel account `goflyvisaadmin-3352` (team go-fly-visa, team_c9tA…, project prj_bdd8scv9COuvuZlRlNROT7LtZfIk), Git-connected to GitHub (Vercel GitHub app installed on goflyvisa-app only). Every push to main auto-deploys.
+- Domains goflyvisa.com (primary) + www (308 → apex) verified. Live: https://goflyvisa.com, /admin, /assessment return 200.
+- Local `.vercel/project.json` relinked to the new project.
+- OLD project goflyvisa-app (team pmpproaces-projects, the eStudyGate Vercel account) DELETED 2026-12-07 on owner request. estudygate + pmproace projects untouched.
+
+### Pending
+1. Vercel env vars: `GEMINI_API_KEY` (IELTS/SOP — currently missing on new project!), `ANTHROPIC_API_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`; redeploy after adding.
+2. Supabase DONE (2026-12-07): org GoFlyVisa (free), project `goflyvisa` ref `ooqjcqepbxrgqtdzdksf`, Mumbai. `admin.sql` applied (4 tables, RLS on). `schema.sql` NOT applied on purpose (credits not wired; `deduct_evaluation_credit` is SECURITY DEFINER callable for any user id — revoke from anon/authenticated + set search_path before applying). Vercel has VITE_SUPABASE_URL + SUPABASE_URL. Still needed: owner pastes VITE_SUPABASE_ANON_KEY + SUPABASE_SERVICE_ROLE_KEY; owner creates own auth user; run bootstrap insert (bottom of admin.sql).
 
 ---
 
