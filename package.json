@@ -5,15 +5,17 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && esbuild src/server/app.ts --bundle --platform=node --target=node22 --format=esm --outfile=api/index.js --external:express --external:@google/genai --external:dotenv",
+    "build": "vite build && esbuild src/server/app.ts --bundle --platform=node --target=node22 --format=esm --outfile=api/index.js --external:express --external:@google/genai --external:dotenv --external:@anthropic-ai/sdk --external:@supabase/supabase-js",
     "preview": "vite preview",
     "server": "tsx server.ts",
     "lint": "tsc --noEmit",
     "check:countries": "tsx scripts/check-countries.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@google/genai": "^2.27.0",
     "@radix-ui/react-accordion": "^1.2.2",
+    "@supabase/supabase-js": "^2.120.0",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "lucide-react": "^0.475.0",

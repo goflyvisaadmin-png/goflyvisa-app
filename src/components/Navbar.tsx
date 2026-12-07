@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Plane, Mic, FileCheck, Coins, Database, ShieldCheck, Sparkles, ChevronRight, Globe, Menu, X } from 'lucide-react';
+import { Plane, Mic, FileCheck, Coins, Database, ShieldCheck, Sparkles, ChevronRight, Globe, Menu, X, ClipboardCheck } from 'lucide-react';
 
 interface NavbarProps {
-  activeTab: 'landing' | 'ielts' | 'sop' | 'pricing' | 'schema' | 'countries';
-  setActiveTab: (tab: 'landing' | 'ielts' | 'sop' | 'pricing' | 'schema' | 'countries') => void;
+  activeTab: 'landing' | 'ielts' | 'sop' | 'pricing' | 'schema' | 'countries' | 'assessment';
+  setActiveTab: (tab: 'landing' | 'ielts' | 'sop' | 'pricing' | 'schema' | 'countries' | 'assessment') => void;
   creditsRemaining: number;
   openCreditModal: () => void;
   openSchemaModal: () => void;
@@ -18,7 +18,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const handleTabClick = (tab: 'landing' | 'ielts' | 'sop' | 'pricing' | 'schema' | 'countries') => {
+  const handleTabClick = (tab: 'landing' | 'ielts' | 'sop' | 'pricing' | 'schema' | 'countries' | 'assessment') => {
     setActiveTab(tab);
     setMobileMenuOpen(false);
   };
@@ -97,6 +97,18 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <FileCheck className="w-3.5 h-3.5" />
             Visa SOP Auditor
+          </button>
+
+          <button
+            onClick={() => handleTabClick('assessment')}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all cursor-pointer ${
+              activeTab === 'assessment'
+                ? 'bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 shadow-sm'
+                : 'text-slate-300 hover:text-white hover:bg-slate-800/50'
+            }`}
+          >
+            <ClipboardCheck className="w-3.5 h-3.5" />
+            Free Assessment
           </button>
 
           <button
@@ -191,6 +203,15 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <FileCheck className="w-4 h-4 text-indigo-400" />
             <span>Visa SOP Auditor</span>
+          </button>
+          <button
+            onClick={() => handleTabClick('assessment')}
+            className={`w-full text-left px-3 py-2 rounded-xl text-sm font-medium transition-all flex items-center gap-2 ${
+              activeTab === 'assessment' ? 'bg-emerald-600/20 text-emerald-400 font-bold' : 'text-slate-300'
+            }`}
+          >
+            <ClipboardCheck className="w-4 h-4 text-emerald-400" />
+            <span>Free Assessment</span>
           </button>
           <button
             onClick={() => handleTabClick('pricing')}

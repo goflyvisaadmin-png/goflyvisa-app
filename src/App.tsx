@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { Navbar } from './components/Navbar';
 import { LandingPage } from './components/LandingPage';
 import { IeltsSpeakingExaminer } from './components/IeltsSpeakingExaminer';
@@ -10,9 +10,23 @@ import { CountryIndexPage } from './components/countries/CountryIndexPage';
 import { CountryDetailPage } from './components/countries/CountryDetailPage';
 import { TargetCountrySlug } from './data/countries/types';
 import { Plane, Database, Globe } from 'lucide-react';
+import { AssessmentForm } from './components/assessment/AssessmentForm';
+
+const AdminApp = lazy(() => import('./admin/AdminApp'));
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'landing' | 'ielts' | 'sop' | 'pricing' | 'schema' | 'countries'>('landing');
+  if (window.location.pathname.startsWith('/admin')) {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-[#070B18]" />}>
+        <AdminApp />
+      </Suspense>
+    );
+  }
+  return <MainSite />;
+}
+
+function MainSite() {
+  const [activeTab, setActiveTab] = useState<'landing' | 'ielts' | 'sop' | 'pricing' | 'schema' | 'countries' | 'assessment'>('landing');
   const [selectedCountrySlug, setSelectedCountrySlug] = useState<TargetCountrySlug | null>(null);
   const [creditsRemaining, setCreditsRemaining] = useState<number>(4);
   const [isCreditModalOpen, setIsCreditModalOpen] = useState<boolean>(false);
@@ -36,6 +50,9 @@ export default function App() {
         setSelectedCountrySlug(null);
       } else if (pathname === '/sop') {
         setActiveTab('sop');
+        setSelectedCountrySlug(null);
+      } else if (pathname === '/assessment') {
+        setActiveTab('assessment');
         setSelectedCountrySlug(null);
       } else if (pathname === '/pricing') {
         setActiveTab('pricing');
@@ -74,7 +91,7 @@ export default function App() {
   };
 
   // Navigation handlers with URL history push
-  const handleTabChange = (tab: 'landing' | 'ielts' | 'sop' | 'pricing' | 'schema' | 'countries') => {
+  const handleTabChange = (tab: 'landing' | 'ielts' | 'sop' | 'pricing' | 'schema' | 'countries' | 'assessment') => {
     setActiveTab(tab);
     if (tab === 'countries') {
       setSelectedCountrySlug(null);
@@ -157,6 +174,8 @@ export default function App() {
             onNavigateToCountry={(country) => handleSelectCountry(country as TargetCountrySlug)}
           />
         )}
+
+        {activeTab === 'assessment' && <AssessmentForm />}
 
         {activeTab === 'pricing' && (
           <PricingView

@@ -1,12 +1,35 @@
 # HANDOFF — GoFlyVisa
 
-_Last updated: 2026-10-04 ~09:15 PKT_
+_Last updated: 2026-12-07 ~06:15 PKT (Claude Code)_
+
+---
+
+## 0. Session 2026-12-07 (Claude Code) — Admin portal, assessment report, domain
+
+**Editor lock:** Claude Code (released at end of session). Changes are LOCAL ONLY — not committed, not pushed.
+
+### Built (in `Code/GoFlyvisa-Code/`)
+- `supabase/admin.sql` — NEW. Tables `staff_users` (super_admin / staff), `student_queries`, `applications`, `fin_entries` + RLS + `is_staff()` / `is_super_admin()`. Bootstrap SQL for first super admin at bottom.
+- `src/server/office.ts` — NEW. `POST /api/assessment` (Claude report via `@anthropic-ai/sdk`, saves to `student_queries`, honeypot + 5/hr IP limit), `GET/POST/PATCH /api/admin/staff` (super admin creates staff logins via service role; usernames become `<name>@goflyvisa.com`).
+- `src/admin/*` — NEW admin at `/admin` (Plot & Key pattern): Dashboard, Student queries (view form + report, status, assign, notes, WhatsApp, "Start application"), Applications (10-stage pipeline, fees, follow-ups), Accounts (income/expenses, monthly P&L, category breakdown, owner "checked" lock), Staff accounts (super admin only).
+- `src/components/assessment/*` — NEW public 4-step form at `/assessment` + printable report. "Free Assessment" added to navbar.
+- `src/App.tsx` routes `/admin` (lazy chunk) and `/assessment`; `package.json` build externals; `.env.example` new vars.
+- Verified: `tsc --noEmit` clean, `npm run build` OK, local API smoke test (missing-env paths return clean 4xx/503).
+
+### Domain (done)
+- Hostinger DNS for goflyvisa.com changed (Hostinger account is in browser profile **pro**, not core): A `@` 2.57.91.91 → **76.76.21.21**, CNAME `www` goflyvisa.com → **cname.vercel-dns.com** (TTL 300).
+
+### Pending (owner actions)
+1. **Vercel → goflyvisa-app → Settings → Domains:** add `goflyvisa.com` and `www.goflyvisa.com` (until then the domain shows a Vercel 404).
+2. Create Supabase project, run `supabase/schema.sql` then `supabase/admin.sql`, create owner user, run bootstrap insert.
+3. Vercel env vars: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY` (+ optional `CLAUDE_MODEL`).
+4. Commit + push (not done — awaiting owner go), then test `/assessment` and `/admin` live.
 
 ---
 
 ## 1. Active Code Editor Lock
 
-- **Current Active Editor:** Antigravity CLI session (pair programming with founder).
+- **Current Active Editor:** none (Claude Code session ended 2026-12-07; previously Antigravity).
 - **Status:** Expanded statutory visa auditor from 4 to 9 countries (added Australia, China, Italy, France, Malaysia).
 - **Rule:** Only one editor (Antigravity or Claude Code) may modify code at a time. The other remains read-only.
 
@@ -22,7 +45,7 @@ _Last updated: 2026-10-04 ~09:15 PKT_
 | **AI Engine** | Google GenAI SDK (`@google/genai`) | Configured with Gemini 2.5 Flash / Pro fallback |
 | **GitHub Repo** | `https://github.com/goflyvisaadmin-png/goflyvisa-app` | Synced & active on `main` branch |
 | **Database & Auth** | Supabase PostgreSQL | DDL ready at `supabase/schema.sql` |
-| **Domain** | `goflyvisa.com` (Hostinger) | In 24-hr registrar keyword review |
+| **Domain** | `goflyvisa.com` (Hostinger DNS → Vercel) | DNS pointed 2026-12-07; add domain in Vercel |
 
 ---
 

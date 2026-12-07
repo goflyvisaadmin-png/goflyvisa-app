@@ -3,6 +3,7 @@ import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
+import { registerOfficeRoutes } from './office';
 
 dotenv.config();
 
@@ -11,6 +12,8 @@ export const app = express();
 // Support up to 25MB for audio and PDF uploads
 app.use(express.json({ limit: '25mb' }));
 app.use(express.urlencoded({ extended: true, limit: '25mb' }));
+
+registerOfficeRoutes(app);
 
 // Initialize Google GenAI
 const geminiApiKey = process.env.GEMINI_API_KEY || '';
